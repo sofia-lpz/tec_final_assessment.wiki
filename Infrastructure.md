@@ -15,6 +15,13 @@ For our assessment, the assigned network was `172.16.10.0/24`. The only devices 
 | Subnet Mask  | `255.255.255.0`    |
 | VLAN         | `10`               |
 
+## Device Addresses
+
+| Device            | IP Address       | Description                        |
+|-------------------|------------------|------------------------------------|
+| Gateway           | `172.16.10.254`  | Network router                     |
+| pcInfra1          | `172.16.10.253`  | Infrastructure PC                  |
+| pcInfra1Graphics  | `172.16.10.252`  | Physical ML model server           |
 ## Network Diagram
 
 <div align="center">
