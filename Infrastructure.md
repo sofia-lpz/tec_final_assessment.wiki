@@ -135,3 +135,17 @@ INFRA1(config)# ip nat inside source static tcp 172.16.10.154 443 interface g0/0
 ---
 
 *Router configuration complete.*
+
+
+# Cloud Architecture
+
+## Overview
+In the assessment we were given an established amount of resources for cloud per infrastructure team, in our case, our design contemplated 4 instances as the following diagram shows.
+
+## Architecture Diagram
+
+<div align="center">
+<img width="601" height="421" alt="Diagrama Arquitectura drawio (1)" src="https://github.com/user-attachments/assets/fa0cf5d8-0e94-4ad9-8539-0cedc04ae5d9" />
+</div>
+
+### Nginx service
