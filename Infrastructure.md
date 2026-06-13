@@ -1,6 +1,19 @@
 # Network
 
-For our assessment the network we were using was 172.16.10.0/24
+## Overview
+
+For our assessment, the assigned network was `172.16.10.0/24`. The only devices requiring configuration were the **router** and the **PCs** — all other infrastructure was provided.
+
+> [!IMPORTANT]
+> All team communication runs on **VLAN 10**.
+
+## Address Space
+
+| Parameter    | Value              |
+|--------------|--------------------|
+| Network      | `172.16.10.0/24`   |
+| Subnet Mask  | `255.255.255.0`    |
+| VLAN         | `10`               |
 
 ## Network Diagram
 
