@@ -178,7 +178,7 @@ Nginx maintains a **WSS (WebSocket Secure)** connection between the **PC Infra1 
 | Nginx ↔ PC Infra1 | WSS | Real-time model output streaming |
 
 #### Security Group — SG-Nginx
-_Single public entry point · SSL termination · WebSocket proxy_
+
 
 | Dir. | Protocol | Port | Source / Destination | Reason |
 |------|----------|------|----------------------|--------|
@@ -199,7 +199,7 @@ The frontend instance runs a **Next.js** production build managed and monitored 
 It only accepts traffic coming from the Nginx proxy and never exposes itself directly to the internet.
 
 #### Security Group — SG-Front
-_Serves static assets only · no outbound external calls_
+
 
 | Dir. | Protocol | Port | Source / Destination | Reason |
 |------|----------|------|----------------------|--------|
@@ -216,7 +216,7 @@ The backend instance runs a **Node.js** application also managed by **PM2**, whi
 It receives requests exclusively from Nginx and communicates only with the database instance.
 
 #### Security Group — SG-Back
-_Receives from Nginx · talks only to DB_
+
 
 | Dir. | Protocol | Port | Source / Destination | Reason |
 |------|----------|------|----------------------|--------|
@@ -232,7 +232,7 @@ _Receives from Nginx · talks only to DB_
 The database instance runs a **MySQL** server. It is completely isolated from the rest of the network and only accepts incoming connections from the backend instance.
 
 #### Security Group — SG-DB
-_Completely isolated · only the backend can connect_
+
 
 | Dir. | Protocol | Port | Source / Destination | Reason |
 |------|----------|------|----------------------|--------|
