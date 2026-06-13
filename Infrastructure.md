@@ -20,7 +20,7 @@ After the first boot, set the hostname and enable password to prevent unauthoriz
 
 ```cisco
 Router> enable
-Router# conf t
+Router# configure terminal
 Router(config)# hostname INFRA1
 Router(config)# enable secret your_secure_password
 ```
