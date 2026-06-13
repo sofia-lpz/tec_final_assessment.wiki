@@ -193,7 +193,7 @@ Nginx maintains a **WSS (WebSocket Secure)** connection between the **PC Infra1 
 | IN | TCP | 80 | 0.0.0.0/0 | HTTP → redirect to 443 |
 | OUT | TCP | ANY | SG-Front | Proxy to frontend instance |
 | OUT | TCP | ANY | SG-Back | Proxy to backend instance |
-| OUT | TCP | ANY | Physical network CIDR | WebSocket to ML server |
+| OUT | TCP | ANY | 172.16.10.252 | WebSocket to ML server |
 
 > [!NOTE]
 > The default rules when creating a security group are excluded from this table.
