@@ -1,4 +1,4 @@
-# Infrastructure for team 1
+# Network
 
 ## Network Diagram
 
