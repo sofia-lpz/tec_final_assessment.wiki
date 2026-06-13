@@ -224,7 +224,7 @@ It receives requests exclusively from Nginx and communicates only with the datab
 | OUT | TCP | ANY | SG-DB | Database connection |
 
 > [!NOTE]
-> The default rules when creating a security group are excluded from this table..
+> The default rules when creating a security group are excluded from this table.
 
 ---
 
