@@ -75,5 +75,6 @@ The configuration presented before allows connection for initial moments of the 
 ```cisco
 INFRA1(config)#ip nat inside source static tcp 172.16.10.154 443 interface g0/0/0 8765
 ```
+With this we can access the application running on 172.16.10.154 (which in our case is our Nginx instance) on port 443 using the IP given by the Tec network's DHCP in port 8765
 
 This would be the end of the configuration for the router.
