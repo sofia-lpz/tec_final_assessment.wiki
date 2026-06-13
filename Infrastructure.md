@@ -6,75 +6,117 @@
 <img width="661" height="511" alt="Diagrama de red drawio" src="https://github.com/user-attachments/assets/1331047e-8c3f-485a-a1cc-63070542710a"/>
 </div>
 
-### Router Configuration
-We'll be configuring the router INFRA1 to have access to our network and having access to internet via Tec. This is the router we had access to. 
+---
 
-After booting up the router the first time the first thing to do is to add a hostname and enable the password to avoid unauthorized access.
+## Router Configuration
+
+The router **INFRA1** connects our local network to the internet via the Tec network. All commands below are run in **Global Configuration Mode** unless stated otherwise.
+
+---
+
+### 1. Initial Setup
+
+After the first boot, set the hostname and enable password to prevent unauthorized access.
 
 ```cisco
-Router>enable
-Router#conf t
-Router(config)#hostname INFRA1
-Router(config)#enable secret your_secure_password
+Router> enable
+Router# conf t
+Router(config)# hostname INFRA1
+Router(config)# enable secret your_secure_password
 ```
 
-After having this initial setup we can begin configuring our interfaces.
+---
 
-1. First we'll configure the interface connected to the Tec network.
+### 2. Interface Configuration
 
-In configure global mode
+| Interface | Connected To   | IP Address         | Method |
+|-----------|----------------|--------------------|--------|
+| `g0/0/0`  | Tec Network    | Assigned by DHCP   | DHCP   |
+| `g0/0/1`  | Local Network  | `172.16.10.254/24` | Static |
+
+**g0/0/0 — Uplink to Tec (DHCP)**
+
 ```cisco
-INFRA1(config)#interface g0/0/0
-INFRA1(config-if)#ip address dhcp
-INFRA1(config-if)#no shutdown
-``` 
-
-2. Next is to configure the interface connected to our local network
-
-Also on configure global mode
-```cisco
-INFRA1(config)#interface g0/0/1
-INFRA1(config-if)#ip address 172.16.10.254 255.255.255.0
-INFRA(config-if)#no shutdown
+INFRA1(config)# interface g0/0/0
+INFRA1(config-if)# ip address dhcp
+INFRA1(config-if)# no shutdown
 ```
 
-3. After configuring interfaces we will need to add the static routes to the networks that belong to the cloud that we have access via de router(firewall).
-
-These networks are not defined within the diagram but are the following:
-- 192.168.200.0/24
-- 192.168.133.0/24
-
-On configure global mode
-```cisco
-INFRA1(config)#ip route 192.168.200.0 255.255.255.0 172.16.10.10
-INFRA1(config)#ip route 192.168.133.0 255.255.255.0 172.16.10.10
-```
-
-4. We are missing our configuration NAT to have a way out to the Tec network, the implementation for PAT overload is the following
-
-On configure global mode
-```cisco
-INFRA1(config)#access-list 1 permit 172.16.10.0 0.0.0.255
-INFRA1(config)#ip nat inside source list 1 interface g0/0/0 overload
-```
-
-Now the router know what traffic to translate but we need to configure which interface is inside and outside.
-```cisco
-INFRA1(config)#interface g0/0/0
-INFRA1(config-if)#ip nat outside
-INFRA1(config)#interface g0/0/1
-INFRA1(config-if)#ip nat inside
-```
-
-With this configuration our traffic is translating correctly.
-
-#### PAT for running application
-
-The configuration presented before allows connection for initial moments of the development. After deploying successfully our application we can expose the application to certain port using PAT with the next command
+**g0/0/1 — Local Network**
 
 ```cisco
-INFRA1(config)#ip nat inside source static tcp 172.16.10.154 443 interface g0/0/0 8765
+INFRA1(config)# interface g0/0/1
+INFRA1(config-if)# ip address 172.16.10.254 255.255.255.0
+INFRA1(config-if)# no shutdown
 ```
-With this we can access the application running on 172.16.10.154 (which in our case is our Nginx instance) on port 443 using the IP given by the Tec network's DHCP in port 8765
 
-This would be the end of the configuration for the router.
+---
+
+### 3. Static Routes
+
+These routes point to cloud networks accessible through the router/firewall at `172.16.10.10`.
+
+| Destination Network  | Subnet Mask       | Next Hop       |
+|----------------------|-------------------|----------------|
+| `192.168.200.0/24`   | `255.255.255.0`   | `172.16.10.10` |
+| `192.168.133.0/24`   | `255.255.255.0`   | `172.16.10.10` |
+
+```cisco
+INFRA1(config)# ip route 192.168.200.0 255.255.255.0 172.16.10.10
+INFRA1(config)# ip route 192.168.133.0 255.255.255.0 172.16.10.10
+```
+
+> [!NOTE]
+> These networks are not shown in the diagram above but are reachable via the firewall.
+
+---
+
+### 4. NAT / PAT Configuration
+
+To allow outbound internet access for the local network, we implement **PAT (Port Address Translation) with overload** on the Tec uplink interface.
+
+**Step 1 — Define the ACL for inside traffic**
+
+```cisco
+INFRA1(config)# access-list 1 permit 172.16.10.0 0.0.0.255
+```
+
+**Step 2 — Bind NAT to the uplink interface**
+
+```cisco
+INFRA1(config)# ip nat inside source list 1 interface g0/0/0 overload
+```
+
+**Step 3 — Tag interfaces as inside / outside**
+
+```cisco
+INFRA1(config)# interface g0/0/0
+INFRA1(config-if)# ip nat outside
+
+INFRA1(config)# interface g0/0/1
+INFRA1(config-if)# ip nat inside
+```
+
+> [!TIP]
+> At this point all hosts on `172.16.10.0/24` can reach the internet through PAT.
+
+---
+
+### 5. PAT for Application Exposure
+
+After successfully deploying the application, it can be exposed externally via a static PAT entry.
+
+| Internal Host     | Internal Port | External Interface | External Port |
+|-------------------|---------------|--------------------|---------------|
+| `172.16.10.154`   | `443` (HTTPS) | `g0/0/0` (DHCP IP) | `8765`        |
+
+```cisco
+INFRA1(config)# ip nat inside source static tcp 172.16.10.154 443 interface g0/0/0 8765
+```
+
+> [!IMPORTANT]
+> The external IP is whatever address the Tec DHCP assigns to `g0/0/0`. In this setup, `172.16.10.154` is the **Nginx** instance. Access the app externally at `<tec-ip>:8765`.
+
+---
+
+*Router configuration complete.*
