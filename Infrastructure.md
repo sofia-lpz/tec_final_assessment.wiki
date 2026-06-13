@@ -148,4 +148,97 @@ In the assessment we were given an established amount of resources for cloud per
 <img width="601" height="421" alt="Diagrama Arquitectura drawio (1)" src="https://github.com/user-attachments/assets/fa0cf5d8-0e94-4ad9-8539-0cedc04ae5d9" />
 </div>
 
-### Nginx service
+---
+
+## Instances
+
+### Nginx — Reverse Proxy
+The **Nginx** instance acts as the central communication layer of the architecture, routing all inbound and internal traffic across the system's components.
+
+All requests originating from the **User** pass through Nginx first. It is responsible for enforcing HTTPS/WSS termination and directing traffic to the appropriate internal service based on the request type.
+
+#### Responsibilities
+
+**1. User-facing ingress**
+Every request from the external user is received by Nginx. It acts as the single entry point to the system, abstracting the internal topology from the client.
+
+**2. Frontend ↔ Backend communication**
+Nginx proxies traffic between the **Next.js frontend** and the **Node.js backend** over **HTTPS**, using self-signed TLS certificates to encrypt internal service communication.
+
+**3. WebSocket relay to PC Infra1 Graphics**
+Nginx maintains a **WSS (WebSocket Secure)** connection between the **PC Infra1 Graphics** machine — which runs the inference model — and the **Frontend**. This enables real-time, bidirectional streaming of model output to the user interface.
+
+#### Communication Summary
+
+| Route | Protocol | Description |
+|---|---|---|
+| User → Nginx | HTTPS | All inbound user requests |
+| Nginx → Frontend | HTTPS | Serves the Next.js UI |
+| Nginx ↔ Backend | HTTPS | API proxying (self-signed cert) |
+| Nginx ↔ PC Infra1 | WSS | Real-time model output streaming |
+
+#### Security Group — SG-Nginx
+_Single public entry point · SSL termination · WebSocket proxy_
+
+| Dir. | Protocol | Port | Source / Destination | Reason |
+|------|----------|------|----------------------|--------|
+| IN | TCP | 443 | 0.0.0.0/0 | HTTPS from any user |
+| IN | TCP | 80 | 0.0.0.0/0 | HTTP → redirect to 443 |
+| OUT | TCP | ANY | SG-Front | Proxy to frontend instance |
+| OUT | TCP | ANY | SG-Back | Proxy to backend instance |
+| OUT | TCP | ANY | Physical network CIDR | WebSocket to ML server |
+
+> [!NOTE]
+> The default rules when creating a security group are excluded from this table.
+
+---
+
+### Frontend
+The frontend instance runs a **Next.js** production build managed and monitored by **PM2** as the process manager and logger.
+
+It only accepts traffic coming from the Nginx proxy and never exposes itself directly to the internet.
+
+#### Security Group — SG-Front
+_Serves static assets only · no outbound external calls_
+
+| Dir. | Protocol | Port | Source / Destination | Reason |
+|------|----------|------|----------------------|--------|
+| IN | TCP | ANY | SG-Nginx | Only from the proxy, never direct from internet |
+
+> [!NOTE]
+> The default rules when creating a security group are excluded from this table.
+
+---
+
+### Backend
+The backend instance runs a **Node.js** application also managed by **PM2**, which handles process supervision and logging.
+
+It receives requests exclusively from Nginx and communicates only with the database instance.
+
+#### Security Group — SG-Back
+_Receives from Nginx · talks only to DB_
+
+| Dir. | Protocol | Port | Source / Destination | Reason |
+|------|----------|------|----------------------|--------|
+| IN | TCP | ANY | SG-Nginx | Only requests coming from Nginx |
+| OUT | TCP | ANY | SG-DB | Database connection |
+
+> [!NOTE]
+> The default rules when creating a security group are excluded from this table..
+
+---
+
+### Database
+The database instance runs a **MySQL** server. It is completely isolated from the rest of the network and only accepts incoming connections from the backend instance.
+
+#### Security Group — SG-DB
+_Completely isolated · only the backend can connect_
+
+| Dir. | Protocol | Port | Source / Destination | Reason |
+|------|----------|------|----------------------|--------|
+| IN | TCP | ANY | SG-Back | Only allowed source |
+
+> [!NOTE]
+> The default rules when creating a security group are excluded from this table.
+
+---
