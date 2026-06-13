@@ -1,5 +1,7 @@
 # Network
 
+For our assessment the network we were using was 172.16.10.0/24
+
 ## Network Diagram
 
 <div align="center">
